@@ -1,0 +1,19 @@
+# Python cache files
+__pycache__/
+*.py[cod]
+
+# Virtual environment
+.venv/
+venv/
+
+# Environment variables and secrets
+.env
+
+# Private face samples
+private_data/
+
+# Database files
+database/*.db
+
+# Temporary files
+*.log

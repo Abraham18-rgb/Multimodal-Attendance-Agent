@@ -1,0 +1,1074 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Multimodal Attendance Agent</title>
+
+    <style>
+        :root {
+            --primary: #2563eb;
+            --primary-dark: #1d4ed8;
+            --background: #f8fafc;
+            --surface: #ffffff;
+            --text: #0f172a;
+            --muted: #64748b;
+            --border: #e2e8f0;
+            --green: #16a34a;
+            --red: #dc2626;
+            --orange: #d97706;
+        }
+
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            margin: 0;
+            font-family: Inter, Arial, sans-serif;
+            background: var(--background);
+            color: var(--text);
+        }
+
+        .layout {
+            display: flex;
+            min-height: 100vh;
+        }
+
+        /* Sidebar */
+
+        .sidebar {
+            width: 245px;
+            background: #0f172a;
+            color: white;
+            padding: 28px 18px;
+            flex-shrink: 0;
+        }
+
+        .brand {
+            font-size: 19px;
+            font-weight: 800;
+            line-height: 1.5;
+            margin-bottom: 35px;
+        }
+
+        .brand span {
+            color: #60a5fa;
+        }
+
+        .nav-label {
+            color: #94a3b8;
+            font-size: 11px;
+            text-transform: uppercase;
+            letter-spacing: 1.5px;
+            margin: 25px 10px 12px;
+        }
+
+        .nav-link {
+            display: block;
+            color: #cbd5e1;
+            padding: 12px;
+            border-radius: 9px;
+            text-decoration: none;
+            margin-bottom: 6px;
+            font-size: 14px;
+        }
+
+        .nav-link:hover,
+        .nav-link.active {
+            background: #1e3a8a;
+            color: white;
+        }
+
+        .sidebar-footer {
+            margin-top: 50px;
+            font-size: 12px;
+            color: #94a3b8;
+            line-height: 1.8;
+        }
+
+        /* Main */
+
+        .main {
+            flex: 1;
+            min-width: 0;
+            padding: 30px;
+        }
+
+        .topbar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 15px;
+            flex-wrap: wrap;
+            margin-bottom: 28px;
+        }
+
+        h1 {
+            font-size: 27px;
+            margin: 0 0 7px;
+        }
+
+        .subtitle {
+            color: var(--muted);
+            margin: 0;
+            font-size: 14px;
+        }
+
+        .system-status {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            background: white;
+            border: 1px solid var(--border);
+            padding: 10px 14px;
+            border-radius: 10px;
+            font-size: 13px;
+        }
+
+        .status-dot {
+            width: 9px;
+            height: 9px;
+            border-radius: 50%;
+            background: var(--green);
+        }
+
+        /* Statistics */
+
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 17px;
+            margin-bottom: 22px;
+        }
+
+        .stat-card {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            padding: 22px;
+            border-radius: 14px;
+            box-shadow: 0 3px 10px #00000005;
+        }
+
+        .stat-card h3 {
+            font-size: 13px;
+            color: var(--muted);
+            font-weight: 500;
+            margin: 0 0 15px;
+        }
+
+        .stat-card p {
+            font-size: 30px;
+            font-weight: 800;
+            margin: 0;
+        }
+
+        .stat-card.total {
+            border-top: 3px solid var(--primary);
+        }
+
+        .stat-card.present {
+            border-top: 3px solid var(--green);
+        }
+
+        .stat-card.absent {
+            border-top: 3px solid var(--red);
+        }
+
+        .stat-card.rate {
+            border-top: 3px solid var(--orange);
+        }
+
+        /* Cards */
+
+        .content-grid {
+            display: grid;
+            grid-template-columns: 1.5fr 1fr;
+            gap: 20px;
+        }
+
+        .card {
+            background: white;
+            border: 1px solid var(--border);
+            padding: 23px;
+            border-radius: 14px;
+            margin-bottom: 20px;
+            box-shadow: 0 3px 10px #00000005;
+            min-width: 0;
+        }
+
+        .card h2 {
+            font-size: 18px;
+            margin: 0 0 7px;
+        }
+
+        .card-description {
+            font-size: 13px;
+            color: var(--muted);
+            margin: 0 0 20px;
+        }
+
+        /* Camera */
+
+        .camera-box {
+            background: #0f172a;
+            border-radius: 12px;
+            min-height: 200px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            overflow: hidden;
+            margin-top: 15px;
+        }
+
+        #cameraFeed {
+            display: none;
+            width: 100%;
+            max-width: 100%;
+            height: auto;
+        }
+
+        .camera-placeholder {
+            color: #cbd5e1;
+            text-align: center;
+            padding: 30px;
+            font-size: 14px;
+        }
+
+        .camera-buttons {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+            margin-top: 15px;
+        }
+
+        /* Buttons */
+
+        button {
+            background: var(--primary);
+            color: white;
+            border: none;
+            padding: 11px 17px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: 600;
+            font-size: 13px;
+        }
+
+        button:hover {
+            background: var(--primary-dark);
+        }
+
+        button:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+        }
+
+        .stop-button {
+            background: var(--red);
+        }
+
+        .stop-button:hover {
+            background: #b91c1c;
+        }
+
+        .secondary-button {
+            background: #e2e8f0;
+            color: #334155;
+        }
+
+        .secondary-button:hover {
+            background: #cbd5e1;
+        }
+
+        /* Forms */
+
+        label {
+            display: block;
+            font-size: 13px;
+            font-weight: 600;
+            margin: 12px 0 7px;
+        }
+
+        input {
+            width: 100%;
+            padding: 12px;
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            outline: none;
+            font-size: 14px;
+        }
+
+        input:focus {
+            border-color: var(--primary);
+            box-shadow: 0 0 0 3px #2563eb15;
+        }
+
+        form button {
+            margin-top: 12px;
+        }
+
+        /* Tables */
+
+        .table-wrapper {
+            overflow-x: auto;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 15px;
+            white-space: nowrap;
+            font-size: 13px;
+        }
+
+        th, td {
+            padding: 14px 12px;
+            text-align: left;
+            border-bottom: 1px solid var(--border);
+        }
+
+        th {
+            background: #f8fafc;
+            color: var(--muted);
+            font-size: 12px;
+        }
+
+        tbody tr:hover {
+            background: #f8fafc;
+        }
+
+        .badge {
+            display: inline-block;
+            padding: 5px 10px;
+            border-radius: 20px;
+            font-size: 11px;
+            font-weight: 700;
+        }
+
+        .badge-present {
+            background: #dcfce7;
+            color: #166534;
+        }
+
+        .badge-absent {
+            background: #fee2e2;
+            color: #991b1b;
+        }
+
+        /* Notifications */
+
+        .message {
+            font-size: 13px;
+            margin-top: 13px;
+            padding: 10px;
+            border-radius: 8px;
+            display: none;
+        }
+
+        .message.success {
+            display: block;
+            color: #166534;
+            background: #dcfce7;
+        }
+
+        .message.error {
+            display: block;
+            color: #991b1b;
+            background: #fee2e2;
+        }
+
+        .section {
+            scroll-margin-top: 25px;
+        }
+
+        .footer {
+            text-align: center;
+            color: var(--muted);
+            font-size: 12px;
+            padding: 25px 0 5px;
+        }
+
+        /* Responsive */
+
+        @media (max-width: 1000px) {
+            .stats-grid {
+                grid-template-columns: repeat(2, 1fr);
+            }
+
+            .content-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        @media (max-width: 700px) {
+            .sidebar {
+                display: none;
+            }
+
+            .main {
+                padding: 17px;
+            }
+
+            h1 {
+                font-size: 22px;
+            }
+
+            .stats-grid {
+                gap: 10px;
+            }
+
+            .stat-card {
+                padding: 15px;
+            }
+
+            .stat-card p {
+                font-size: 25px;
+            }
+
+            .card {
+                padding: 17px;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+<div class="layout">
+
+    <!-- Sidebar -->
+
+    <aside class="sidebar">
+
+        <div class="brand">
+            MULTIMODAL<br>
+            <span>ATTENDANCE AGENT</span>
+        </div>
+
+        <div class="nav-label">Main Menu</div>
+
+        <a href="#dashboard" class="nav-link active">Dashboard</a>
+        <a href="#camera" class="nav-link">Live Camera</a>
+        <a href="#students" class="nav-link">Students</a>
+        <a href="#manual" class="nav-link">Manual Attendance</a>
+        <a href="#records" class="nav-link">Attendance Records</a>
+
+        <div class="sidebar-footer">
+            AI-Powered Attendance System<br>
+            Version 1.0.0<br>
+            Built with Python & OpenCV
+        </div>
+
+    </aside>
+
+    <!-- Main Content -->
+
+    <main class="main">
+
+        <header class="topbar" id="dashboard">
+
+            <div>
+                <h1>Dashboard Overview</h1>
+                <p class="subtitle">
+                    Monitor students and attendance activity.
+                </p>
+            </div>
+
+            <div class="system-status">
+                <span class="status-dot"></span>
+                System Online
+            </div>
+
+        </header>
+
+        <!-- Statistics -->
+
+        <section class="stats-grid">
+
+            <div class="stat-card total">
+                <h3>Total Students</h3>
+                <p id="totalStudents">0</p>
+            </div>
+
+            <div class="stat-card present">
+                <h3>Present Today</h3>
+                <p id="presentToday">0</p>
+            </div>
+
+            <div class="stat-card absent">
+                <h3>Absent Today</h3>
+                <p id="absentToday">0</p>
+            </div>
+
+            <div class="stat-card rate">
+                <h3>Attendance Rate</h3>
+                <p id="attendancePercentage">0%</p>
+            </div>
+
+        </section>
+
+        <!-- Camera and Registration -->
+
+        <section class="content-grid">
+
+            <div class="card section" id="camera">
+
+                <h2>Live Face Recognition</h2>
+
+                <p class="card-description" id="cameraStatus">
+                    Camera is currently stopped.
+                </p>
+
+                <div class="camera-box">
+
+                    <div class="camera-placeholder" id="cameraPlaceholder">
+                        <div style="font-size:35px;">📷</div>
+                        Camera feed will appear here.
+                    </div>
+
+                    <img id="cameraFeed" alt="Live camera feed">
+
+                </div>
+
+                <div class="camera-buttons">
+
+                    <button type="button" id="startCameraButton"
+                            onclick="startCamera()">
+                        Start Camera
+                    </button>
+
+                    <button type="button" class="stop-button"
+                            onclick="stopCamera()">
+                        Stop Camera
+                    </button>
+
+                </div>
+
+            </div>
+
+            <div class="card">
+
+                <h2>Register New Student</h2>
+
+                <p class="card-description">
+                    Add a student to the database.
+                </p>
+
+                <form id="studentForm">
+
+                    <label for="student_code">Student ID</label>
+
+                    <input
+                        type="text"
+                        id="student_code"
+                        placeholder="Enter student ID"
+                        required
+                    >
+
+                    <label for="full_name">Full Name</label>
+
+                    <input
+                        type="text"
+                        id="full_name"
+                        placeholder="Enter full name"
+                        required
+                    >
+
+                    <label for="email">Email Address</label>
+
+                    <input
+                        type="email"
+                        id="email"
+                        placeholder="Enter email"
+                    >
+
+                    <button type="submit">Register Student</button>
+
+                </form>
+
+                <div id="message" class="message"></div>
+
+            </div>
+
+        </section>
+
+        <!-- Registered Students -->
+
+        <section class="card section" id="students">
+
+            <h2>Registered Students</h2>
+
+            <p class="card-description">
+                Students registered in the system.
+            </p>
+
+            <div class="table-wrapper">
+
+                <table>
+
+                    <thead>
+                        <tr>
+                            <th>Database ID</th>
+                            <th>Student Code</th>
+                            <th>Full Name</th>
+                            <th>Email</th>
+                        </tr>
+                    </thead>
+
+                    <tbody id="studentList"></tbody>
+
+                </table>
+
+            </div>
+
+        </section>
+
+        <!-- Manual Attendance -->
+
+        <section class="card section" id="manual">
+
+            <h2>Manual Attendance</h2>
+
+            <p class="card-description">
+                Alternative attendance entry when face recognition
+                is unavailable.
+            </p>
+
+            <form id="attendanceForm">
+
+                <label for="attendance_student_code">
+                    Student ID
+                </label>
+
+                <input
+                    type="text"
+                    id="attendance_student_code"
+                    placeholder="Enter student ID"
+                    required
+                >
+
+                <button type="submit">Mark Attendance</button>
+
+            </form>
+
+            <div id="attendanceMessage" class="message"></div>
+
+        </section>
+
+        <!-- Attendance Records -->
+
+        <section class="card section" id="records">
+
+            <h2>Attendance Records</h2>
+
+            <p class="card-description">
+                Latest attendance entries from the database.
+                Updates automatically every 5 seconds.
+            </p>
+
+            <div class="table-wrapper">
+
+                <table>
+
+                    <thead>
+                        <tr>
+                            <th>Student Code</th>
+                            <th>Name</th>
+                            <th>Date</th>
+                            <th>Status</th>
+                            <th>Method</th>
+                        </tr>
+                    </thead>
+
+                    <tbody id="attendanceList"></tbody>
+
+                </table>
+
+            </div>
+
+        </section>
+
+        <footer class="footer">
+            Multimodal Attendance Agent · AI-Powered Student Management
+        </footer>
+
+    </main>
+
+</div>
+
+<script>
+
+    let cameraRunning = false;
+    let refreshInProgress = false;
+
+    // Notifications
+
+    function showMessage(elementId, message, type) {
+
+        const element = document.getElementById(elementId);
+
+        element.textContent = message;
+        element.className = "message " + type;
+
+    }
+
+    // API helper
+
+    async function fetchJSON(url, options = {}) {
+
+        const response = await fetch(url, options);
+
+        const data = await response.json();
+
+        if (!response.ok) {
+            throw new Error(data.error || data.message || "Request failed.");
+        }
+
+        return data;
+    }
+
+    // Start Camera
+
+    function startCamera() {
+
+        if (cameraRunning) return;
+
+        const camera = document.getElementById("cameraFeed");
+
+        document.getElementById("cameraPlaceholder").style.display = "none";
+
+        camera.src = "/video_feed?t=" + Date.now();
+        camera.style.display = "block";
+
+        cameraRunning = true;
+
+        document.getElementById("cameraStatus").textContent =
+            "Camera is running. Looking for enrolled faces...";
+
+        document.getElementById("startCameraButton").disabled = true;
+
+        camera.onerror = function() {
+
+            document.getElementById("cameraStatus").textContent =
+                "Unable to load camera feed. Check camera connection and server logs.";
+
+        };
+
+    }
+
+    // Stop Camera
+
+    function stopCamera() {
+
+        const camera = document.getElementById("cameraFeed");
+
+        camera.src = "";
+        camera.style.display = "none";
+
+        document.getElementById("cameraPlaceholder").style.display = "block";
+
+        cameraRunning = false;
+
+        document.getElementById("cameraStatus").textContent =
+            "Camera is currently stopped.";
+
+        document.getElementById("startCameraButton").disabled = false;
+
+    }
+
+    // Dashboard Statistics
+
+    async function loadDashboardStats() {
+
+        const stats = await fetchJSON("/api/dashboard-stats");
+
+        document.getElementById("totalStudents").textContent =
+            stats.total_students;
+
+        document.getElementById("presentToday").textContent =
+            stats.present_today;
+
+        document.getElementById("absentToday").textContent =
+            stats.absent_today;
+
+        document.getElementById("attendancePercentage").textContent =
+            stats.attendance_percentage + "%";
+
+    }
+
+    // Load Students
+
+    async function loadStudents() {
+
+        const students = await fetchJSON("/api/students");
+
+        const studentList = document.getElementById("studentList");
+
+        studentList.innerHTML = "";
+
+        students.forEach(student => {
+
+            const row = document.createElement("tr");
+
+            [
+                student.id,
+                student.student_code,
+                student.full_name,
+                student.email || "-"
+            ].forEach(value => {
+
+                const cell = document.createElement("td");
+
+                cell.textContent = value;
+
+                row.appendChild(cell);
+
+            });
+
+            studentList.appendChild(row);
+
+        });
+
+        if (students.length === 0) {
+
+            studentList.innerHTML =
+                '<tr><td colspan="4">No students registered yet.</td></tr>';
+
+        }
+
+    }
+
+    // Load Attendance Records
+
+    async function loadAttendance() {
+
+        const records = await fetchJSON("/api/attendance");
+
+        const attendanceList = document.getElementById("attendanceList");
+
+        attendanceList.innerHTML = "";
+
+        records.forEach(record => {
+
+            const row = document.createElement("tr");
+
+            const values = [
+                record.student_code,
+                record.full_name,
+                record.attendance_date,
+                record.status,
+                record.method
+            ];
+
+            values.forEach((value, index) => {
+
+                const cell = document.createElement("td");
+
+                if (index === 3) {
+
+                    const badge = document.createElement("span");
+
+                    badge.className = record.status === "Present"
+                        ? "badge badge-present"
+                        : "badge badge-absent";
+
+                    badge.textContent = value;
+
+                    cell.appendChild(badge);
+
+                } else {
+
+                    cell.textContent = value ?? "-";
+
+                }
+
+                row.appendChild(cell);
+
+            });
+
+            attendanceList.appendChild(row);
+
+        });
+
+        if (records.length === 0) {
+
+            attendanceList.innerHTML =
+                '<tr><td colspan="5">No attendance records found.</td></tr>';
+
+        }
+
+    }
+
+    // Refresh Dashboard
+
+    async function refreshDashboard() {
+
+        if (refreshInProgress) return;
+
+        refreshInProgress = true;
+
+        try {
+
+            await Promise.all([
+                loadDashboardStats(),
+                loadAttendance()
+            ]);
+
+        } catch (error) {
+
+            console.error("Dashboard refresh failed:", error);
+
+        } finally {
+
+            refreshInProgress = false;
+
+        }
+
+    }
+
+    // Register Student
+
+    document.getElementById("studentForm")
+        .addEventListener("submit", async function(event) {
+
+            event.preventDefault();
+
+            const button = this.querySelector("button");
+
+            button.disabled = true;
+
+            try {
+
+                const student = {
+
+                    student_code:
+                        document.getElementById("student_code").value.trim(),
+
+                    full_name:
+                        document.getElementById("full_name").value.trim(),
+
+                    email:
+                        document.getElementById("email").value.trim()
+
+                };
+
+                const result = await fetchJSON("/api/students", {
+
+                    method: "POST",
+
+                    headers: {
+                        "Content-Type": "application/json"
+                    },
+
+                    body: JSON.stringify(student)
+
+                });
+
+                showMessage(
+                    "message",
+                    result.message || "Student registered successfully!",
+                    "success"
+                );
+
+                this.reset();
+
+                await loadStudents();
+                await refreshDashboard();
+
+            } catch (error) {
+
+                showMessage("message", error.message, "error");
+
+            } finally {
+
+                button.disabled = false;
+
+            }
+
+        });
+
+    // Manual Attendance
+
+    document.getElementById("attendanceForm")
+        .addEventListener("submit", async function(event) {
+
+            event.preventDefault();
+
+            const button = this.querySelector("button");
+
+            button.disabled = true;
+
+            try {
+
+                const studentCode = document.getElementById(
+                    "attendance_student_code"
+                ).value.trim();
+
+                const result = await fetchJSON("/api/attendance", {
+
+                    method: "POST",
+
+                    headers: {
+                        "Content-Type": "application/json"
+                    },
+
+                    body: JSON.stringify({
+                        student_code: studentCode
+                    })
+
+                });
+
+                showMessage(
+                    "attendanceMessage",
+                    result.message || "Attendance request completed.",
+                    "success"
+                );
+
+                this.reset();
+
+                await refreshDashboard();
+
+            } catch (error) {
+
+                showMessage("attendanceMessage", error.message, "error");
+
+            } finally {
+
+                button.disabled = false;
+
+            }
+
+        });
+
+    // Initial Load
+
+    async function initializeDashboard() {
+
+        try {
+
+            await Promise.all([
+                loadDashboardStats(),
+                loadStudents(),
+                loadAttendance()
+            ]);
+
+        } catch (error) {
+
+            console.error("Dashboard initialization failed:", error);
+
+        }
+
+    }
+
+    initializeDashboard();
+
+    // Automatically refresh live statistics and attendance
+
+    setInterval(refreshDashboard, 5000);
+
+</script>
+
+</body>
+</html>
