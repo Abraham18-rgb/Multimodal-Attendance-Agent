@@ -309,6 +309,45 @@
             margin-top: 12px;
         }
 
+        .registration-camera {
+            margin-top: 12px;
+            padding: 12px;
+            background: #f8fafc;
+            border: 1px solid var(--border);
+            border-radius: 10px;
+        }
+
+        .registration-camera video,
+        .registration-camera img {
+            display: block;
+            width: 100%;
+            max-height: 240px;
+            object-fit: cover;
+            background: #0f172a;
+            border-radius: 8px;
+            margin-top: 10px;
+        }
+
+        .registration-camera img,
+        #registrationVideo {
+            display: none;
+        }
+
+        .consent-row {
+            display: flex;
+            align-items: flex-start;
+            gap: 9px;
+            margin-top: 14px;
+            font-size: 12px;
+            line-height: 1.5;
+            color: var(--muted);
+        }
+
+        .consent-row input {
+            width: auto;
+            margin-top: 2px;
+        }
+
         /* Tables */
 
         .table-wrapper {
@@ -584,7 +623,36 @@
                         placeholder="Enter email"
                     >
 
-                    <button type="submit">Register Student</button>
+                    <div class="registration-camera">
+                        <strong style="font-size:13px;">Student face photo</strong>
+                        <p class="card-description" style="margin:6px 0 10px;">
+                            Start the camera, position one face clearly, then capture.
+                        </p>
+                        <video id="registrationVideo" autoplay playsinline></video>
+                        <img id="capturedPhotoPreview" alt="Captured student face preview">
+                        <canvas id="registrationCanvas" hidden></canvas>
+                        <div class="camera-buttons">
+                            <button type="button" id="startRegistrationCamera" class="secondary-button">
+                                Open Camera
+                            </button>
+                            <button type="button" id="captureStudentPhoto" disabled>
+                                Capture Photo
+                            </button>
+                            <button type="button" id="retakeStudentPhoto" class="secondary-button" hidden>
+                                Retake
+                            </button>
+                        </div>
+                        <div id="photoStatus" class="card-description" style="margin:10px 0 0;">
+                            No photo captured yet.
+                        </div>
+                    </div>
+
+                    <label class="consent-row">
+                        <input type="checkbox" id="faceConsent" required>
+                        <span>The student has given informed consent to capture and securely store this face photo for attendance recognition.</span>
+                    </label>
+
+                    <button type="submit">Register Student & Save Photo</button>
 
                 </form>
 
@@ -928,6 +996,91 @@
 
     }
 
+    // Browser camera used during student registration
+    let registrationStream = null;
+    let capturedPhotoData = null;
+
+    async function startRegistrationCamera() {
+        try {
+            // Avoid two camera streams competing for the same webcam.
+            stopCamera();
+            if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+                throw new Error("Camera access requires HTTPS or localhost in a supported browser.");
+            }
+
+            registrationStream = await navigator.mediaDevices.getUserMedia({
+                video: { facingMode: "user" },
+                audio: false
+            });
+
+            const video = document.getElementById("registrationVideo");
+            video.srcObject = registrationStream;
+            video.style.display = "block";
+            document.getElementById("capturedPhotoPreview").style.display = "none";
+            document.getElementById("captureStudentPhoto").disabled = false;
+            document.getElementById("photoStatus").textContent =
+                "Camera ready. Make sure exactly one face is visible.";
+        } catch (error) {
+            showMessage("message", error.message || "Could not access the camera.", "error");
+        }
+    }
+
+    function stopRegistrationCamera() {
+        if (registrationStream) {
+            registrationStream.getTracks().forEach(track => track.stop());
+            registrationStream = null;
+        }
+        const video = document.getElementById("registrationVideo");
+        if (video) {
+            video.pause();
+            video.srcObject = null;
+            video.style.display = "none";
+        }
+        const captureButton = document.getElementById("captureStudentPhoto");
+        if (captureButton) captureButton.disabled = true;
+    }
+
+    function captureStudentPhoto() {
+        const video = document.getElementById("registrationVideo");
+        if (!registrationStream || !video.videoWidth) {
+            showMessage("message", "Open the camera and wait for the video before capturing.", "error");
+            return;
+        }
+
+        const canvas = document.getElementById("registrationCanvas");
+        const maxWidth = 1280;
+        const scale = Math.min(1, maxWidth / video.videoWidth);
+        canvas.width = Math.round(video.videoWidth * scale);
+        canvas.height = Math.round(video.videoHeight * scale);
+        const context = canvas.getContext("2d");
+        context.drawImage(video, 0, 0, canvas.width, canvas.height);
+
+        capturedPhotoData = canvas.toDataURL("image/jpeg", 0.85);
+        const preview = document.getElementById("capturedPhotoPreview");
+        preview.src = capturedPhotoData;
+        preview.style.display = "block";
+        stopRegistrationCamera();
+        document.getElementById("photoStatus").textContent =
+            "Photo captured. Review it or choose Retake.";
+        document.getElementById("retakeStudentPhoto").hidden = false;
+    }
+
+    function retakeStudentPhoto() {
+        capturedPhotoData = null;
+        document.getElementById("capturedPhotoPreview").src = "";
+        document.getElementById("capturedPhotoPreview").style.display = "none";
+        document.getElementById("retakeStudentPhoto").hidden = true;
+        document.getElementById("photoStatus").textContent = "No photo captured yet.";
+        startRegistrationCamera();
+    }
+
+    document.getElementById("startRegistrationCamera")
+        .addEventListener("click", startRegistrationCamera);
+    document.getElementById("captureStudentPhoto")
+        .addEventListener("click", captureStudentPhoto);
+    document.getElementById("retakeStudentPhoto")
+        .addEventListener("click", retakeStudentPhoto);
+
     // Register Student
 
     document.getElementById("studentForm")
@@ -950,9 +1103,22 @@
                         document.getElementById("full_name").value.trim(),
 
                     email:
-                        document.getElementById("email").value.trim()
+                        document.getElementById("email").value.trim(),
+
+                    photo: capturedPhotoData,
+
+                    consent_given:
+                        document.getElementById("faceConsent").checked
 
                 };
+
+                if (!capturedPhotoData) {
+                    throw new Error("Please capture the student's face photo before registering.");
+                }
+
+                if (!student.consent_given) {
+                    throw new Error("Student consent is required before face enrollment.");
+                }
 
                 const result = await fetchJSON("/api/students", {
 
@@ -973,6 +1139,12 @@
                 );
 
                 this.reset();
+                capturedPhotoData = null;
+                stopRegistrationCamera();
+                document.getElementById("capturedPhotoPreview").src = "";
+                document.getElementById("capturedPhotoPreview").style.display = "none";
+                document.getElementById("retakeStudentPhoto").hidden = true;
+                document.getElementById("photoStatus").textContent = "No photo captured yet.";
 
                 await loadStudents();
                 await refreshDashboard();
