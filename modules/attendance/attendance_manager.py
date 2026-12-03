@@ -64,7 +64,7 @@ def mark_attendance(student_code, recognition_distance=None):
                 ?,
                 date('now', 'localtime'),
                 'Present',
-                'Face',
+                'Manual',
                 ?
             )
             """,

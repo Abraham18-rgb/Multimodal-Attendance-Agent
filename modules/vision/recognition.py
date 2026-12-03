@@ -1,6 +1,8 @@
 
 import cv2
 import numpy as np
+from pathlib import Path
+from config import BASE_DIR
 
 from database.db import get_db_connection
 
@@ -49,10 +51,10 @@ def train_face_recognizer():
 
     for enrollment in enrollments:
 
-        image = cv2.imread(
-            enrollment["sample_path"],
-            cv2.IMREAD_GRAYSCALE
-        )
+        sample_path = Path(enrollment["sample_path"])
+        if not sample_path.is_absolute():
+            sample_path = BASE_DIR / sample_path
+        image = cv2.imread(str(sample_path), cv2.IMREAD_GRAYSCALE)
 
         if image is None:
             print(
@@ -76,6 +78,10 @@ def train_face_recognizer():
     if not face_images:
         return None, {}
 
+    if not hasattr(cv2, "face") or not hasattr(cv2.face, "LBPHFaceRecognizer_create"):
+        raise RuntimeError(
+            "LBPH face recognition is unavailable. Install opencv-contrib-python."
+        )
     recognizer = cv2.face.LBPHFaceRecognizer_create()
 
     recognizer.train(

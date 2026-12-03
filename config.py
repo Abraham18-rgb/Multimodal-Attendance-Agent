@@ -32,3 +32,9 @@ class Config:
 
     # Application configuration
     APP_NAME = "Multimodal Attendance Agent"
+
+    # Optional Twilio SMS configuration. SMS stays disabled until configured.
+    TWILIO_ACCOUNT_SID = os.getenv("TWILIO_ACCOUNT_SID", "")
+    TWILIO_AUTH_TOKEN = os.getenv("TWILIO_AUTH_TOKEN", "")
+    TWILIO_FROM_NUMBER = os.getenv("TWILIO_FROM_NUMBER", "")
+    SMS_ENABLED = all((TWILIO_ACCOUNT_SID, TWILIO_AUTH_TOKEN, TWILIO_FROM_NUMBER))

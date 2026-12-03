@@ -3,6 +3,7 @@ import cv2
 
 from modules.vision.recognition import recognize_faces
 from modules.vision.attendance import mark_face_attendance
+from config import Config
 
 
 # Consecutive frames required before attendance processing
@@ -11,7 +12,7 @@ REQUIRED_FRAMES = 20
 
 def generate_frames():
 
-    camera = cv2.VideoCapture(0)
+    camera = cv2.VideoCapture(Config.CAMERA_INDEX)
 
     if not camera.isOpened():
         print("Camera could not be opened!")
@@ -104,7 +105,8 @@ def generate_frames():
 
                                 color = (0, 0, 255)
 
-                                processed_students.add(student_code)
+                                # Keep failed attempts retryable after the face disappears.
+                                recognition_counts[student_code] = 0
 
                             student_status[student_code] = label
 

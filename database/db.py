@@ -12,12 +12,8 @@ def get_db_connection():
 
 
 def initialize_database():
-    """Create and update all required database tables."""
-
-    Config.DATABASE_PATH.parent.mkdir(
-        parents=True, exist_ok=True
-    )
-
+    """Create tables and safely add new columns to existing databases."""
+    Config.DATABASE_PATH.parent.mkdir(parents=True, exist_ok=True)
     connection = get_db_connection()
 
     try:
@@ -27,6 +23,8 @@ def initialize_database():
                 student_code TEXT UNIQUE NOT NULL,
                 full_name TEXT NOT NULL,
                 email TEXT,
+                mobile_number TEXT,
+                parent_mobile_number TEXT,
                 face_encoding TEXT,
                 created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
             );
@@ -39,10 +37,7 @@ def initialize_database():
                 status TEXT DEFAULT 'Present',
                 method TEXT DEFAULT 'Face',
                 confidence REAL,
-
-                FOREIGN KEY (student_id)
-                REFERENCES students(id),
-
+                FOREIGN KEY (student_id) REFERENCES students(id),
                 UNIQUE(student_id, attendance_date)
             );
 
@@ -51,9 +46,7 @@ def initialize_database():
                 student_id INTEGER,
                 engagement_score REAL,
                 detected_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-
-                FOREIGN KEY (student_id)
-                REFERENCES students(id)
+                FOREIGN KEY (student_id) REFERENCES students(id)
             );
 
             CREATE TABLE IF NOT EXISTS face_enrollments (
@@ -62,9 +55,7 @@ def initialize_database():
                 consent_given INTEGER NOT NULL DEFAULT 0,
                 sample_path TEXT,
                 enrolled_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-
-                FOREIGN KEY (student_id)
-                REFERENCES students(id)
+                FOREIGN KEY (student_id) REFERENCES students(id)
             );
 
             CREATE TABLE IF NOT EXISTS audio_events (
@@ -81,15 +72,45 @@ def initialize_database():
                 sample_path TEXT NOT NULL,
                 feature_path TEXT NOT NULL,
                 enrolled_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-
-                FOREIGN KEY (student_id)
-                REFERENCES students(id)
+                FOREIGN KEY (student_id) REFERENCES students(id)
             );
         """)
 
-        connection.commit()
+        # Safely migrate existing student databases.
+        student_columns = {
+            row["name"] for row in connection.execute(
+                "PRAGMA table_info(students)"
+            ).fetchall()
+        }
 
+        if "mobile_number" not in student_columns:
+            connection.execute(
+                "ALTER TABLE students ADD COLUMN mobile_number TEXT"
+            )
+
+        if "parent_mobile_number" not in student_columns:
+            connection.execute(
+                "ALTER TABLE students ADD COLUMN parent_mobile_number TEXT"
+            )
+
+        if "parent_sms_consent" not in student_columns:
+            connection.execute(
+                "ALTER TABLE students ADD COLUMN parent_sms_consent INTEGER NOT NULL DEFAULT 0"
+            )
+
+        connection.execute(
+            "CREATE INDEX IF NOT EXISTS idx_attendance_date ON attendance(attendance_date)"
+        )
+        connection.execute(
+            "CREATE INDEX IF NOT EXISTS idx_engagement_student_date ON engagement_logs(student_id, detected_at)"
+        )
+
+        connection.commit()
         print("DATABASE INITIALIZED SUCCESSFULLY!")
+
+    except Exception:
+        connection.rollback()
+        raise
 
     finally:
         connection.close()
